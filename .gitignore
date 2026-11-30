@@ -1,0 +1,8 @@
+/target/
+/build/
+
+# Machine-local notes and secrets, never committed
+AGENTS.local.md
+PLAN.md
+.env
+.env.*
