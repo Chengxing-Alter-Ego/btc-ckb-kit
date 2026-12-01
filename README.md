@@ -39,7 +39,7 @@ The shared design is in [docs/design.zh-CN.md](docs/design.zh-CN.md): networks a
 | Build and match commitments | Three formats, script generation, exact matching and marker counting complete. |
 | Verify an SPV proof inside a contract | The CKB-VM test contract verifies both mined transactions, their positions and minimum depth against a pinned client. |
 | Check inside a contract which cell a commitment points to | CKB-VM verifies the mined commitment against the consumed input and its creation header. |
-| Basic functions for checking outputs | Not started |
+| Basic functions for checking outputs | Input ownership, lock authorization, positional payouts, bounded amounts and timestamp since are checked. |
 | Off-chain: fetch proofs, build Bitcoin transactions that carry a commitment | Not started |
 
 ## Run the checks
@@ -69,6 +69,8 @@ The [commitment vectors](vectors/cell-commitments.json) use output 1 of the CKB 
 Enable the `ckb-vm` feature of `btc-ckb-commit` to call `CellReference::from_input(index)`. It reads the absolute input's outpoint and hashes that input's full creation header, including its nonce. Include the creation block in `header_deps`.
 
 The commitment integration test consumes a ckb-testtool cell and verifies a Bitcoin transaction mined by Bitcoin Core 29.0 on an isolated regtest chain. Transaction `fa372dd06449205589e49d2f42919b96507dfb01487a88d839dd3dc652f2a365` spends a mature coinbase, commits to output 1 of the test cell-creation transaction and has one block above it. The test executes the SPV proof and the exact commitment check together in CKB-VM. The independent mainnet fixture above covers public-chain inclusion. [Archived regtest block](vectors/spv-regtest/2017.block.hex)
+
+`btc-ckb-cell-rules` checks that typed inputs belong to the application, finds an authorizing input lock, and verifies a payout at the designated output index. A plain payout has no type and empty data. A preserved payout compares the input and output at the same index, including their type and every data byte. Both enforce the requested recipient and minimum capacity. The crate also provides checked sums, fee deduction, proportional shares with a 128-bit intermediate, and strict absolute or relative timestamp-since decoding.
 
 ## Planned layout
 
