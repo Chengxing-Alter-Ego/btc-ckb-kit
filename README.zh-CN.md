@@ -10,7 +10,7 @@
 
 ![示意图：一笔带 OP_RETURN 承诺的 Bitcoin 交易和它的 SPV 证明，由 CKB 合约对照 SPV Client Cell 和被承诺的 Cell 核对。](docs/images/overview.zh-CN.svg)
 
-> **状态：PoC，只用于测试网，还没有代码。**
+> **测试网 PoC 开发中。** 已可解析交易并计算 txid。
 
 ## 它做三件事
 
@@ -35,16 +35,30 @@
 
 | 里程碑 | 状态 |
 | --- | --- |
-| 解析 Bitcoin 交易，算 txid，认出输出类型 | 未开始 |
+| 解析 Bitcoin 交易，算 txid，认出输出类型 | 已能解析交易并计算 txid，输出类型识别待实现 |
 | 承诺的生成与匹配 | 未开始 |
 | 在合约里验证 SPV 证明 | 未开始 |
 | 在合约里核对承诺指向的 Cell | 未开始 |
 | 输出核对的基础函数 | 未开始 |
 | 链下：取证明，构造带承诺的 Bitcoin 交易 | 未开始 |
 
+## 运行检查
+
+在仓库根目录准备一次 stable Rust 和锁定版本的依赖，之后可以离线运行检查。
+
+```sh
+rustup toolchain install stable --profile minimal --component rustfmt,clippy --target riscv64imac-unknown-none-elf
+cargo +stable fetch --locked
+RUSTUP_TOOLCHAIN=stable make check
+```
+
+`make check` 检查格式、运行 Clippy 和交易样本测试，并为 CKB 的 RISC-V 目标构建 `no_std` 库。
+
+`btc_tx::StrippedTransaction::parse(bytes)?.txid()` 返回 Bitcoin 线格式顺序的 32 字节摘要。将字节倒序即可得到区块浏览器显示的 txid。样本包括创世块的 coinbase、一笔含三个输入的传统交易，以及同一笔 SegWit 交易去掉和保留 witness 的两种编码。后两笔位于区块 481824 的第 10 和第 12 号位置，从 0 开始计数。[创世区块](https://blockstream.info/block/000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f) · [区块 481824](https://blockstream.info/block/0000000000000000001c8018d9cb3b742ef25114f27563e3fc4a1902167f9893)
+
 ## 计划中的目录
 
-目录随第一份代码出现，现在还没有。
+交易解析器在 `crates/btc-tx/`，测试样本在 `vectors/`。
 
 ```txt
 crates/     Rust crate：交易解析、SPV 核对、承诺、输出核对、测试夹具，以及链下的取证和 Bitcoin 交易构造
