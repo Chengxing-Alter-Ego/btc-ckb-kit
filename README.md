@@ -37,7 +37,7 @@ The shared design is in [docs/design.zh-CN.md](docs/design.zh-CN.md): networks a
 | --- | --- |
 | Parse a Bitcoin transaction, compute the txid, recognise output types | Complete for input outpoints, output amounts and scripts, native P2WPKH, OP_RETURN and coinbase. |
 | Build and match commitments | Three formats, script generation, exact matching and marker counting complete. |
-| Verify an SPV proof inside a contract | Not started |
+| Verify an SPV proof inside a contract | Native fixtures and proof verification complete. CKB-VM integration pending. |
 | Check inside a contract which cell a commitment points to | Not started |
 | Basic functions for checking outputs | Not started |
 | Off-chain: fetch proofs, build Bitcoin transactions that carry a commitment | Not started |
@@ -61,6 +61,8 @@ Use `input_outpoints()` and `outputs()` to iterate in wire order. Each output ex
 `btc-ckb-commit` implements the three wire formats in §5. Call `digest` with a CKB outpoint, its creation block hash and the purpose, then `output_script` to obtain the 38-byte script. After parsing the Bitcoin transaction, `has_matching_output` checks for the exact script and `has_exactly_one_marked_output` checks the marker count. Callers choose the checks required by their protocol.
 
 The [commitment vectors](vectors/cell-commitments.json) use output 1 of the CKB genesis cellbase, its creation block and its lock hash. The three expected digests were calculated independently with Python's personalized BLAKE2b. [CKB source transaction](https://explorer.nervos.org/transaction/0xe2fb199810d49a4d8beec56718ba2593b665db9d52299a0f9e6e75416d73ff5c)
+
+`btc-ckb-testkit` builds an SPV client from four archived Bitcoin mainnet headers (100800–100803). `mainnet_100801(0)` and `mainnet_100801(1)` produce the transaction and its proofs for the coinbase and the ordinary spend in the same block. Both have two blocks above them. The native tests verify the client update and the transaction proofs offline. [Block 100801](https://blockstream.info/block/000000000001cc8b34e984092a1eb4b51fe0b9b991b7283f6c859467a662230d)
 
 ## Planned layout
 
