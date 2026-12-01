@@ -1,7 +1,8 @@
+mod support;
+
 use btc_ckb_testkit::{mainnet_100801, SpvFixture};
 use ckb_bitcoin_spv_verifier::types::{packed as spv, prelude::Entity as SpvEntity};
 use ckb_testtool::{
-    ckb_script::{ScriptError, TransactionScriptError},
     ckb_types::{
         bytes::Bytes,
         core::{ScriptHashType, TransactionBuilder},
@@ -10,8 +11,6 @@ use ckb_testtool::{
     },
     context::Context,
 };
-
-const MAX_CYCLES: u64 = 100_000_000;
 
 struct Case {
     fixture: SpvFixture,
@@ -38,10 +37,8 @@ impl Case {
     }
 
     fn run(self) -> Result<u64, i8> {
-        let bin = std::env::var_os("BTC_CKB_SPV_TEST_ELF")
-            .expect("run make check to build the CKB test contract");
         let mut context = Context::default();
-        let code = context.deploy_cell(std::fs::read(bin).unwrap().into());
+        let code = context.deploy_cell(support::contract("BTC_CKB_SPV_TEST_ELF"));
         let instance = Script::new_builder()
             .args(Bytes::from_static(b"instance").pack())
             .build();
@@ -105,16 +102,7 @@ impl Case {
             .witness(witness.as_bytes().pack())
             .build();
         let tx = context.complete_tx(tx);
-        context.verify_tx(&tx, MAX_CYCLES).map_err(|err| {
-            let script = err
-                .root_cause()
-                .downcast_ref::<TransactionScriptError>()
-                .unwrap_or_else(|| panic!("unexpected CKB error: {err}"));
-            match script.script_error() {
-                ScriptError::ValidationFailure(_, code) => *code,
-                other => panic!("unexpected VM error: {other}"),
-            }
-        })
+        support::verify(&context, &tx)
     }
 }
 

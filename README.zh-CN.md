@@ -38,7 +38,7 @@
 | 解析 Bitcoin 交易，算 txid，认出输出类型 | 已完成输入 outpoint、输出金额与脚本读取，以及原生 P2WPKH、OP_RETURN 和 coinbase 识别 |
 | 承诺的生成与匹配 | 已完成三种格式、脚本生成、精确匹配和标记计数 |
 | 在合约里验证 SPV 证明 | CKB-VM 测试合约已按固定实例核实真实区块的两笔交易、块内位置及最低深度 |
-| 在合约里核对承诺指向的 Cell | 未开始 |
+| 在合约里核对承诺指向的 Cell | CKB-VM 已将已确认的承诺交易与所消费输入的 outpoint 和生成区块头连在一起核验 |
 | 输出核对的基础函数 | 未开始 |
 | 链下：取证明，构造带承诺的 Bitcoin 交易 | 未开始 |
 
@@ -65,6 +65,10 @@ RUSTUP_TOOLCHAIN=stable make check
 `btc-ckb-testkit` 以 Bitcoin 主网高度 100800 至 100803 的四个历史区块头构造 SPV Client。`mainnet_100801(0)` 和 `mainnet_100801(1)` 分别生成同一区块内 coinbase 和普通交易的原始交易及证明，两者上方都有两个区块。原生测试离线核验 Client 更新和交易证明。[区块 100801](https://blockstream.info/block/000000000001cc8b34e984092a1eb4b51fe0b9b991b7283f6c859467a662230d)
 
 `btc_ckb_spv::Client::load(dep_index, &type_hash)` 读取指定的 cell dep，核对它的 type hash 与应用创建时绑定的实例一致。`client.verify(stripped_tx, proof, minimum_depth)` 用原交易算出的 txid 验证证明，返回交易、高度、块内序号和实际深度。需要同链的多笔交易共用这枚 Client。`tests/contracts/spv-check/` 中的测试合约在 CKB-VM 里执行这条路径。
+
+启用 `btc-ckb-commit` 的 `ckb-vm` 特性即可调用 `CellReference::from_input(index)`。它按交易中的输入序号读取 outpoint，复算该输入生成区块的完整区块头哈希，包含 nonce。交易的 `header_deps` 须列入该生成区块。
+
+承诺集成测试在 ckb-testtool 中消费测试 Cell。Bitcoin Core 29.0 在隔离的 regtest 链上挖出交易 `fa372dd06449205589e49d2f42919b96507dfb01487a88d839dd3dc652f2a365`，它花费已成熟的 coinbase，承诺测试创建交易的第 1 号输出，所在区块上方还有一个区块。同一次 CKB-VM 执行同时核验 SPV 证明和承诺脚本。前述主网区块样例单独覆盖公开链的交易收录证明。[regtest 区块样本](vectors/spv-regtest/2017.block.hex)
 
 ## 计划中的目录
 

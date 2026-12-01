@@ -38,7 +38,7 @@ The shared design is in [docs/design.zh-CN.md](docs/design.zh-CN.md): networks a
 | Parse a Bitcoin transaction, compute the txid, recognise output types | Complete for input outpoints, output amounts and scripts, native P2WPKH, OP_RETURN and coinbase. |
 | Build and match commitments | Three formats, script generation, exact matching and marker counting complete. |
 | Verify an SPV proof inside a contract | The CKB-VM test contract verifies both mined transactions, their positions and minimum depth against a pinned client. |
-| Check inside a contract which cell a commitment points to | Not started |
+| Check inside a contract which cell a commitment points to | CKB-VM verifies the mined commitment against the consumed input and its creation header. |
 | Basic functions for checking outputs | Not started |
 | Off-chain: fetch proofs, build Bitcoin transactions that carry a commitment | Not started |
 
@@ -65,6 +65,10 @@ The [commitment vectors](vectors/cell-commitments.json) use output 1 of the CKB 
 `btc-ckb-testkit` builds an SPV client from four archived Bitcoin mainnet headers (100800–100803). `mainnet_100801(0)` and `mainnet_100801(1)` produce the transaction and its proofs for the coinbase and the ordinary spend in the same block. Both have two blocks above them. The native tests verify the client update and the transaction proofs offline. [Block 100801](https://blockstream.info/block/000000000001cc8b34e984092a1eb4b51fe0b9b991b7283f6c859467a662230d)
 
 `btc_ckb_spv::Client::load(dep_index, &type_hash)` reads the selected cell dep and compares its type hash to the instance pinned by the consuming application. `client.verify(stripped_tx, proof, minimum_depth)` checks the computed txid and returns the transaction, mined height, index and actual depth. Use the same loaded client for transactions that must share a chain. The test contract in `tests/contracts/spv-check/` exercises this path in CKB-VM.
+
+Enable the `ckb-vm` feature of `btc-ckb-commit` to call `CellReference::from_input(index)`. It reads the absolute input's outpoint and hashes that input's full creation header, including its nonce. Include the creation block in `header_deps`.
+
+The commitment integration test consumes a ckb-testtool cell and verifies a Bitcoin transaction mined by Bitcoin Core 29.0 on an isolated regtest chain. Transaction `fa372dd06449205589e49d2f42919b96507dfb01487a88d839dd3dc652f2a365` spends a mature coinbase, commits to output 1 of the test cell-creation transaction and has one block above it. The test executes the SPV proof and the exact commitment check together in CKB-VM. The independent mainnet fixture above covers public-chain inclusion. [Archived regtest block](vectors/spv-regtest/2017.block.hex)
 
 ## Planned layout
 

@@ -176,6 +176,7 @@ version = "0.1.0"
 dependencies = [
  "btc-tx",
  "ckb-hash 1.1.1",
+ "ckb-std",
  "hex",
  "serde",
  "serde_json",
@@ -796,6 +797,15 @@ dependencies = [
  "quote",
  "serde_derive_internals",
  "syn 1.0.109",
+]
+
+[[package]]
+name = "commit-test-contract"
+version = "0.1.0"
+dependencies = [
+ "btc-ckb-commit",
+ "btc-ckb-spv",
+ "ckb-std",
 ]
 
 [[package]]
