@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 404" width="960" height="404" role="img" aria-labelledby="title desc">
+<title id="title">btc-ckb-kit 核对什么</title>
+<desc id="desc">一笔带 OP_RETURN 承诺的 Bitcoin 交易入块，并被后续区块压住。任何人把它的原始字节和 SPV 证明交给 CKB 合约。合约用工具箱算出 txid，对照 SPV Client Cell 核对高度、块内位置和深度，核对这笔交易承诺的是哪个 Cell，并按位置核对 CKB 交易的输出。</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC',sans-serif}
+.m{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:.93em}
+.bg{fill:#ffffff;stroke:#d0d7de}
+.lb{fill:#fff4e3}
+.lc{fill:#e8f7ee}
+.t{fill:#1f2328}
+.s{fill:#59636e}
+.tb{fill:#9a4a00}
+.tc{fill:#116329}
+.card{fill:#ffffff;stroke:#d0d7de}
+.cb{fill:#ffffff;stroke:#e8871a}
+.cc{fill:#ffffff;stroke:#2da44e}
+.pill{fill:#fff4e3;stroke:#e8871a}
+.blk{fill:#ffffff;stroke:#e8871a}
+.blkh{fill:#f7931a;stroke:#c76a00}
+.ln{stroke:#6e7781;fill:none}
+.lnb{stroke:#c76a00;fill:none}
+.lnc{stroke:#1a7f37;fill:none}
+.an{fill:#6e7781}
+.ab{fill:#c76a00}
+.ac{fill:#1a7f37}
+.bb{fill:#bc4c00}
+.bc{fill:#1a7f37}
+.bt{fill:#ffffff}
+@media (prefers-color-scheme:dark){
+.bg{fill:#0d1117;stroke:#30363d}
+.lb{fill:#2b1d0b}
+.lc{fill:#0f2419}
+.t{fill:#e6edf3}
+.s{fill:#9198a1}
+.tb{fill:#f0a94a}
+.tc{fill:#56d364}
+.card{fill:#161b22;stroke:#3d444d}
+.cb{fill:#161b22;stroke:#d9822b}
+.cc{fill:#161b22;stroke:#2ea043}
+.pill{fill:#2b1d0b;stroke:#d9822b}
+.blk{fill:#161b22;stroke:#d9822b}
+.blkh{fill:#f7931a;stroke:#f7b55a}
+.ln{stroke:#9198a1}
+.lnb{stroke:#f0a94a}
+.lnc{stroke:#56d364}
+.an{fill:#9198a1}
+.ab{fill:#f0a94a}
+.ac{fill:#56d364}
+.bb{fill:#f7931a}
+.bc{fill:#3fb950}
+.bt{fill:#0d1117}
+}
+</style>
+<defs>
+<marker id="an" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 z" class="an"/></marker>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 z" class="ab"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 z" class="ac"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="959" height="403" rx="10" class="bg"/>
+<rect x="20" y="20" width="920" height="132" rx="8" class="lb"/>
+<text x="40" y="46" class="tb" font-size="12" font-weight="600" letter-spacing="1.5">BITCOIN</text>
+<rect x="20" y="212" width="920" height="172" rx="8" class="lc"/>
+<text x="40" y="238" class="tc" font-size="12" font-weight="600" letter-spacing="1.5">CKB</text>
+<rect x="300" y="42" width="340" height="92" rx="8" class="cb" stroke-width="1.25"/>
+<text x="316" y="67" class="t" font-size="13.5" font-weight="600">Bitcoin 交易</text>
+<text x="624" y="67" class="s" font-size="12" text-anchor="end">输入 → 输出</text>
+<rect x="314" y="82" width="312" height="36" rx="6" class="pill"/>
+<text x="470" y="105" class="t" font-size="12.5" text-anchor="middle"><tspan class="m">OP_RETURN</tspan>  标记 ‖ 承诺哈希</text>
+<path d="M640,88 H685" class="lnb" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M715,88 H731" class="lnb" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M761,88 H777" class="lnb" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M807,88 H823" class="lnb" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M853,88 H869" class="lnb" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="685.0" y="73.0" width="30" height="30" rx="5" class="blkh" stroke-width="1.5"/>
+<rect x="731.0" y="73.0" width="30" height="30" rx="5" class="blk" stroke-width="1.5"/>
+<rect x="777.0" y="73.0" width="30" height="30" rx="5" class="blk" stroke-width="1.5"/>
+<rect x="823.0" y="73.0" width="30" height="30" rx="5" class="blk" stroke-width="1.5"/>
+<rect x="869.0" y="73.0" width="30" height="30" rx="5" class="blk" stroke-width="1.5"/>
+<text x="792" y="60" class="s" font-size="12" text-anchor="middle">入块，并且压得足够深</text>
+<rect x="64" y="262" width="180" height="84" rx="8" class="card" stroke-width="1.25"/>
+<text x="80" y="288" class="t" font-size="13.5" font-weight="600">Cell</text>
+<text x="80" y="310" class="s" font-size="12">outpoint 加</text>
+<text x="80" y="328" class="s" font-size="12">生成它的区块哈希</text>
+<rect x="300" y="240" width="340" height="124" rx="8" class="cc" stroke-width="1.25"/>
+<text x="316" y="266" class="t" font-size="13.5" font-weight="600">你的合约，用 btc-ckb-kit</text>
+<text x="316" y="292" class="tc" font-size="13" font-weight="600">✓</text>
+<text x="336" y="292" class="t" font-size="12.5">txid、区块高度、块内位置、深度</text>
+<text x="316" y="314" class="tc" font-size="13" font-weight="600">✓</text>
+<text x="336" y="314" class="t" font-size="12.5">这笔交易承诺的是哪个 Cell</text>
+<text x="316" y="336" class="tc" font-size="13" font-weight="600">✓</text>
+<text x="336" y="336" class="t" font-size="12.5">按位置核对 CKB 交易的输出</text>
+<rect x="692" y="262" width="200" height="84" rx="8" class="card" stroke-width="1.25"/>
+<text x="708" y="288" class="t" font-size="13.5" font-weight="600">SPV Client Cell</text>
+<text x="708" y="310" class="s" font-size="12">链尖区块哈希、</text>
+<text x="708" y="328" class="s" font-size="12">区块头 MMR 根</text>
+<path d="M470,134 V240" class="ln" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#an)"/>
+<text x="482" y="181" class="t" font-size="12.5">交易原始字节 + SPV 证明</text>
+<text x="482" y="198" class="s" font-size="12">任何人都可以提交</text>
+<path d="M244,304 H300" class="lnc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ac)"/>
+<path d="M692,304 H640" class="lnc" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ac)"/>
+<path d="M300,100 H164 Q154,100 154,110 V262" class="lnb" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ab)"/>
+<text x="166" y="190" class="tb" font-size="12.5">承诺这枚 Cell</text>
+<path d="M792,103 V262" class="lnb" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" marker-end="url(#ab)"/>
+<text x="804" y="190" class="tb" font-size="12.5">区块头</text>
+</svg>

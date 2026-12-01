@@ -6,6 +6,10 @@ Let a CKB contract verify a Bitcoin transaction, and the commitment that transac
 
 The contract takes the raw bytes of a Bitcoin transaction and an SPV proof. It computes the txid itself, checks that Bitcoin has buried the transaction deep enough, and then reads the inputs and outputs to make its own decision. Nobody has to vouch that "this transaction happened".
 
+This rests on two things an integrator should know. The contract accepts proofs only from the SPV instance that the application cell was bound to when it was created; the instance cannot be swapped at verification time. And the design assumes the operator of that instance keeps it updated, with the real Bitcoin chain. Until the instance is under a lock that lets anyone update it, whatever its client cells record as buried deep enough is what the contract treats as confirmed.
+
+![Diagram: a Bitcoin transaction with an OP_RETURN commitment and its SPV proof are checked by a CKB contract against the SPV client cell and the committed cell.](docs/images/overview.svg)
+
 > **Status: proof of concept, testnet only, no code yet.**
 
 ## What it does
@@ -18,10 +22,14 @@ The contract takes the raw bytes of a Bitcoin transaction and an SPV proof. It c
 
 Any application where a CKB contract acts on something that happened on Bitcoin. Two for now:
 
-- `btc-mining-pool-race`: bet on which mining pool mines a given Bitcoin block. The contract settles from the coinbase transaction.
-- `btc-ckb-pay` (not started): the buyer pays native BTC on Bitcoin, and the contract hands over an asset on CKB against the payment proof.
+- [`btc-mining-pool-race`](https://github.com/EthanYuan/btc-mining-pool-race): bet on which mining pool mines a given Bitcoin block. The contract settles from the coinbase transaction.
+- [`btc-ckb-pay`](https://github.com/EthanYuan/btc-ckb-pay) (not started): the buyer pays native BTC on Bitcoin, and the contract hands over an asset on CKB against the payment proof.
 
 The kit carries no business logic. It does not know what a round or an order is.
+
+## Design
+
+The shared design is in [docs/design.zh-CN.md](docs/design.zh-CN.md): networks and SPV instances, how a Bitcoin transaction is verified with SPV, the commitment format and the implementation conventions. It is in Chinese for now; an English version will follow once the rules settle.
 
 ## Progress
 

@@ -6,6 +6,10 @@
 
 合约拿到一笔 Bitcoin 交易的原始字节和 SPV 证明，自己算出 txid，确认它已经被 Bitcoin 收录到足够深，再读它的输入和输出做业务判断。不需要任何人签名担保「这笔交易发生过」。
 
+接入方要知道它依赖两个前提。合约只接受业务 Cell 创建时绑定的那个 SPV 实例给出的证明，验证时不能换实例。设计假设这个实例的运营者持续并如实更新它。实例改为任何人都能更新的公共锁之前，实例的 Client Cell 所记的链上达到深度的交易，合约都当作已确认。
+
+![示意图：一笔带 OP_RETURN 承诺的 Bitcoin 交易和它的 SPV 证明，由 CKB 合约对照 SPV Client Cell 和被承诺的 Cell 核对。](docs/images/overview.zh-CN.svg)
+
 > **状态：PoC，只用于测试网，还没有代码。**
 
 ## 它做三件事
@@ -18,10 +22,14 @@
 
 凡是「CKB 合约要根据 Bitcoin 上发生的事来动作」的应用。眼下有两个：
 
-- `btc-mining-pool-race`：猜某个 Bitcoin 区块由哪个矿池挖出，合约凭 coinbase 交易判定结果。
-- `btc-ckb-pay`（还没开工）：买家在 Bitcoin 上付原生 BTC，合约凭付款证明把 CKB 上的资产交给买家。
+- [`btc-mining-pool-race`](https://github.com/EthanYuan/btc-mining-pool-race)：猜某个 Bitcoin 区块由哪个矿池挖出，合约凭 coinbase 交易判定结果。
+- [`btc-ckb-pay`](https://github.com/EthanYuan/btc-ckb-pay)（还没开工）：买家在 Bitcoin 上付原生 BTC，合约凭付款证明把 CKB 上的资产交给买家。
 
 工具箱不带业务。它不知道什么是一局比赛，什么是一张订单。
+
+## 设计稿
+
+共用设计见 [docs/design.zh-CN.md](docs/design.zh-CN.md)：网络与 SPV 实例、怎样用 SPV 核实一笔 Bitcoin 交易、承诺格式和实现约定。目前只有中文稿，英文版等规则稳定以后再出。
 
 ## 进度
 
