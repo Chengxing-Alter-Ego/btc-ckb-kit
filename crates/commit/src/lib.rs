@@ -1,0 +1,80 @@
+#![no_std]
+#![forbid(unsafe_code)]
+
+//! Shared design §5. Encode a CKB cell reference for a Bitcoin OP_RETURN output.
+
+use btc_tx::StrippedTransaction;
+
+const DOMAIN: &[u8] = b"ckb-btc-poc/commit/v1";
+const MARKER: &[u8; 6] = b"\x6a\x24CKBP";
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CellReference {
+    /// The hash in the serialized CKB outpoint.
+    pub tx_hash: [u8; 32],
+    pub output_index: u32,
+    pub creation_block_hash: [u8; 32],
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Purpose {
+    Seal,
+    Payment {
+        pay_vout: u32,
+    },
+    PaymentTo {
+        pay_vout: u32,
+        recipient_lock_hash: [u8; 32],
+    },
+}
+
+/// CKB-personalized BLAKE2b-256 over the domain, purpose, outpoint, block hash and payload.
+pub fn digest(cell: &CellReference, purpose: Purpose) -> [u8; 32] {
+    let tag = match purpose {
+        Purpose::Seal => 1,
+        Purpose::Payment { .. } => 2,
+        Purpose::PaymentTo { .. } => 3,
+    };
+    let mut state = ckb_hash::new_blake2b();
+    state.update(DOMAIN);
+    state.update(&[tag]);
+    state.update(&cell.tx_hash);
+    state.update(&cell.output_index.to_le_bytes());
+    state.update(&cell.creation_block_hash);
+    match purpose {
+        Purpose::Seal => {}
+        Purpose::Payment { pay_vout } => state.update(&pay_vout.to_le_bytes()),
+        Purpose::PaymentTo {
+            pay_vout,
+            recipient_lock_hash,
+        } => {
+            state.update(&pay_vout.to_le_bytes());
+            state.update(&recipient_lock_hash);
+        }
+    }
+    let mut result = [0; 32];
+    state.finalize(&mut result);
+    result
+}
+
+/// The canonical 38-byte scriptPubKey for a commitment.
+pub fn output_script(digest: &[u8; 32]) -> [u8; 38] {
+    let mut script = [0; 38];
+    script[..MARKER.len()].copy_from_slice(MARKER);
+    script[MARKER.len()..].copy_from_slice(digest);
+    script
+}
+
+/// Find an exact script match anywhere among the outputs.
+pub fn has_matching_output(tx: &StrippedTransaction<'_>, expected: &[u8; 32]) -> bool {
+    let script = output_script(expected);
+    tx.outputs().any(|output| output.script_pubkey == script)
+}
+
+/// Count scripts beginning with the six-byte marker, including noncanonical suffixes.
+pub fn has_exactly_one_marked_output(tx: &StrippedTransaction<'_>) -> bool {
+    let mut marked = tx
+        .outputs()
+        .filter(|out| out.script_pubkey.starts_with(MARKER));
+    marked.next().is_some() && marked.next().is_none()
+}

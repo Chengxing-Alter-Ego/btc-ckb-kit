@@ -1,0 +1,10 @@
+{
+  "ckb_tx_hash": "e2fb199810d49a4d8beec56718ba2593b665db9d52299a0f9e6e75416d73ff5c",
+  "cell_index": 1,
+  "creation_block_hash": "92b197aa1fba0f63633922c61c92375c9c074a93e85963554f5499fe1450d0e5",
+  "pay_vout": 1,
+  "recipient_lock_hash": "77c93b0632b5b6c3ef922c5b7cea208fb0a7c427a13d50e13d3fefad17e0c590",
+  "seal": "af82c25ea069400757c9b0d25027de98a3143c913cc638a411b3af97d7b3b9df",
+  "payment": "223b58a43922c9f6d98ea519daff6889d538910330a89c9497770dffc3ec8a15",
+  "payment_to": "e26334757f87f15c2c5f713827aecd2ce7acd0fa4ea7f0bc2af787bca81f1d64"
+}
