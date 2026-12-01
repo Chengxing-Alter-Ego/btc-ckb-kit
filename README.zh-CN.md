@@ -10,7 +10,7 @@
 
 ![示意图：一笔带 OP_RETURN 承诺的 Bitcoin 交易和它的 SPV 证明，由 CKB 合约对照 SPV Client Cell 和被承诺的 Cell 核对。](docs/images/overview.zh-CN.svg)
 
-> **测试网 PoC 开发中。** 已可解析交易并计算 txid。
+> **测试网 PoC 开发中。** 已可计算 txid，读取输入 outpoint、输出金额和脚本。
 
 ## 它做三件事
 
@@ -35,7 +35,7 @@
 
 | 里程碑 | 状态 |
 | --- | --- |
-| 解析 Bitcoin 交易，算 txid，认出输出类型 | 已能解析交易并计算 txid，输出类型识别待实现 |
+| 解析 Bitcoin 交易，算 txid，认出输出类型 | 已完成输入 outpoint、输出金额与脚本读取，以及原生 P2WPKH、OP_RETURN 和 coinbase 识别 |
 | 承诺的生成与匹配 | 未开始 |
 | 在合约里验证 SPV 证明 | 未开始 |
 | 在合约里核对承诺指向的 Cell | 未开始 |
@@ -55,6 +55,8 @@ RUSTUP_TOOLCHAIN=stable make check
 `make check` 检查格式、运行 Clippy 和交易样本测试，并为 CKB 的 RISC-V 目标构建 `no_std` 库。
 
 `btc_tx::StrippedTransaction::parse(bytes)?.txid()` 返回 Bitcoin 线格式顺序的 32 字节摘要。将字节倒序即可得到区块浏览器显示的 txid。样本包括创世块的 coinbase、一笔含三个输入的传统交易，以及同一笔 SegWit 交易去掉和保留 witness 的两种编码。后两笔位于区块 481824 的第 10 和第 12 号位置，从 0 开始计数。[创世区块](https://blockstream.info/block/000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f) · [区块 481824](https://blockstream.info/block/0000000000000000001c8018d9cb3b742ef25114f27563e3fc4a1902167f9893)
+
+用 `input_outpoints()` 和 `outputs()` 按交易内的顺序读取。每个输出提供聪数 `value_sats` 和原始 `script_pubkey`。`p2wpkh_key_hash()` 提取原生 v0 的 20 字节公钥哈希，`is_op_return()` 核对首个操作码，`is_coinbase()` 核对交易是否恰有一个输入且前序 outpoint 为空。原生 P2WPKH 样本取自区块 650000 中序号为 21 的交易，从 0 计数。[样本交易](https://blockstream.info/tx/55cb1060faf3ed84b597a603e12b6d1e1cd70abee533986a29a5066840c7eb8d)
 
 ## 计划中的目录
 
