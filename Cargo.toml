@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/btc-tx"]
+resolver = "2"

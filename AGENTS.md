@@ -11,7 +11,7 @@ This repository is the shared kit: it lets a CKB contract verify a Bitcoin trans
 ## How to work
 
 1. **One slice at a time.** Write the tests first, name them after the rule or case IDs in the design docs, then write the implementation.
-2. **Done means `make check` is green.** It uses fixtures only and never touches the network. The first slice introduces this command; it does not exist yet.
+2. **Done means `make check` is green.** It uses fixtures only and never touches the network.
 3. **A slice lands on main as one commit.** Work on a short-lived branch. The commit message says what is now possible and which rule IDs are covered. Refactors, toolchain changes and doc fixes get their own commits, never mixed with a feature.
 4. **Update progress in the same commit.** Update the progress table in both READMEs, and tick the slice in your local `PLAN.md`.
 5. **Negative tests must prove they can fail.** Every rule that guards verification or funds has at least one negative test. Before committing, remove the rule temporarily, confirm the test turns red, then restore it.
@@ -34,7 +34,7 @@ This repository is the shared kit: it lets a CKB contract verify a Bitcoin trans
 
 ## Toolchain
 
-The actual commands go here once the first slice wires them up. Until then, these points are confirmed from the probe phase:
+Use the stable Rust toolchain with rustfmt, Clippy and the `riscv64imac-unknown-none-elf` target. Run `cargo fetch --locked` once, then `make check` from the repository root for formatting, linting, offline fixture tests and a release build of `btc-tx` for RISC-V.
 
 - Contracts build with default stable Rust for `riscv64imac-unknown-none-elf`. CKB-VM has no atomic instructions, so compile with `-C passes=lower-atomic`; otherwise the contract fails at runtime with an invalid instruction. Do not use the older approach of switching off the `a` extension.
 - The SPV verifier depends on rust-bitcoin, which contains C code. Building it for RISC-V needs clang and the headers from `ckb-c-stdlib`.
