@@ -10,7 +10,7 @@ This rests on two things an integrator should know. The contract accepts proofs 
 
 ![Diagram: a Bitcoin transaction with an OP_RETURN commitment and its SPV proof are checked by a CKB contract against the SPV client cell and the committed cell.](docs/images/overview.svg)
 
-> **Testnet PoC in development.** The transaction parser and txid calculation are available.
+> **Testnet PoC in development.** The transaction reader computes txids and reads input outpoints, output values and scripts.
 
 ## What it does
 
@@ -35,7 +35,7 @@ The shared design is in [docs/design.zh-CN.md](docs/design.zh-CN.md): networks a
 
 | Milestone | Status |
 | --- | --- |
-| Parse a Bitcoin transaction, compute the txid, recognise output types | Parsing and txid complete. Output classification is pending. |
+| Parse a Bitcoin transaction, compute the txid, recognise output types | Complete for input outpoints, output amounts and scripts, native P2WPKH, OP_RETURN and coinbase. |
 | Build and match commitments | Not started |
 | Verify an SPV proof inside a contract | Not started |
 | Check inside a contract which cell a commitment points to | Not started |
@@ -55,6 +55,8 @@ RUSTUP_TOOLCHAIN=stable make check
 `make check` checks formatting, runs Clippy and the fixture tests, and builds the `no_std` library for CKB's RISC-V target.
 
 `btc_tx::StrippedTransaction::parse(bytes)?.txid()` returns the 32 digest bytes in Bitcoin wire order. Reverse the bytes for explorer display. The fixtures cover the genesis coinbase, a three-input legacy transaction, and a SegWit spend in both stripped and witness serialization. The latter two are at zero-based positions 10 and 12 in block 481824. [Genesis block](https://blockstream.info/block/000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f) · [Block 481824](https://blockstream.info/block/0000000000000000001c8018d9cb3b742ef25114f27563e3fc4a1902167f9893)
+
+Use `input_outpoints()` and `outputs()` to iterate in wire order. Each output exposes `value_sats` and the original `script_pubkey`. `p2wpkh_key_hash()` extracts a native v0 20-byte key hash, `is_op_return()` checks the leading opcode, and `is_coinbase()` checks for exactly one null input outpoint. The native P2WPKH fixture comes from transaction 21 (zero-based) in block 650000. [Fixture transaction](https://blockstream.info/tx/55cb1060faf3ed84b597a603e12b6d1e1cd70abee533986a29a5066840c7eb8d)
 
 ## Planned layout
 
