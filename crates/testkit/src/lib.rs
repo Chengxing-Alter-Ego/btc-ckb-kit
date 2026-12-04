@@ -4,7 +4,7 @@ use bitcoin::consensus::{deserialize, serialize};
 use ckb_bitcoin_spv_prover::{BlockProofGenerator, DummyService};
 use ckb_bitcoin_spv_verifier::types::{core, packed, prelude::*};
 
-/// Serialized transaction, inclusion proof and the specific client that verifies it.
+/// Witness-stripped transaction, inclusion proof and the specific client that verifies it.
 pub struct SpvFixture {
     pub transaction: Vec<u8>,
     pub proof: packed::TransactionProof,
@@ -55,7 +55,7 @@ pub fn mainnet_100801(tx_index: u32) -> SpvFixture {
         .header_proof(header_proof.pack())
         .transaction_proof(core::Bytes::from(merkle_block).pack())
         .build();
-    let transaction = serialize(
+    let transaction = serialize_stripped(
         block
             .get_transaction(tx_index as usize)
             .expect("included transaction"),
@@ -64,5 +64,39 @@ pub fn mainnet_100801(tx_index: u32) -> SpvFixture {
         transaction,
         proof,
         client,
+    }
+}
+
+fn serialize_stripped(tx: &bitcoin::Transaction) -> Vec<u8> {
+    let mut stripped = tx.clone();
+    for input in &mut stripped.input {
+        input.witness.clear();
+    }
+    serialize(&stripped)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bitcoin::hashes::Hash;
+    use btc_tx::StrippedTransaction;
+
+    #[test]
+    fn section_4_1_proof_transaction_omits_every_inputs_witness() {
+        let full =
+            hex::decode(include_str!("../../../vectors/481824-12.witness.hex").trim()).unwrap();
+        let expected =
+            hex::decode(include_str!("../../../vectors/481824-12.stripped.hex").trim()).unwrap();
+        let mut tx: bitcoin::Transaction = deserialize(&full).unwrap();
+        assert_eq!(serialize_stripped(&tx), expected);
+        assert_ne!(serialize(&tx), expected);
+
+        // Exercise more than one witness-bearing input as well.
+        tx.input.push(tx.input[0].clone());
+        let stripped = serialize_stripped(&tx);
+        assert_eq!(
+            StrippedTransaction::parse(&stripped).unwrap().txid(),
+            tx.txid().to_byte_array()
+        );
     }
 }
