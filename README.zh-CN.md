@@ -29,6 +29,8 @@
 
 ## 设计稿
 
+[Bitcoin 交易对 CKB Cell 的承诺协议](docs/cell-commitment.zh-CN.md) 列出三种用途、买家如何在付款时签准收件人 及 RGB++ 兼容边界，并附候选 v0 域的离线向量和旧格式的版本选择规则。
+
 共用设计见 [docs/design.zh-CN.md](docs/design.zh-CN.md)：网络与 SPV 实例、怎样用 SPV 核实一笔 Bitcoin 交易、承诺格式和实现约定。目前只有中文稿，英文版等规则稳定以后再出。
 
 ## 进度
