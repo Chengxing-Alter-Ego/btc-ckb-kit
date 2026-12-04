@@ -5,8 +5,8 @@
 
 use btc_tx::StrippedTransaction;
 
-const DOMAIN: &[u8] = b"ckb-btc-poc/commit/v1";
-const MARKER: &[u8; 6] = b"\x6a\x24CKBP";
+const DOMAIN: &[u8] = b"ckb-btc/commit/v0";
+const MARKER: &[u8; 6] = b"\x6a\x24BTCC";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct CellReference {
@@ -19,16 +19,19 @@ pub struct CellReference {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Purpose {
     Seal,
+    /// Pay the seller at this zero-based Bitcoin output index.
     Payment {
         pay_vout: u32,
     },
+    /// Choose the delivery lock when paying the seller at pay_vout.
     PaymentTo {
         pay_vout: u32,
+        /// CKB hash of the entire serialized Molecule recipient Script.
         recipient_lock_hash: [u8; 32],
     },
 }
 
-/// CKB-personalized BLAKE2b-256 over the domain, purpose, outpoint, block hash and payload.
+/// CKB-personalized BLAKE2b-256 over the fixed v0 domain, purpose, outpoint, creation block hash and payload.
 pub fn digest(cell: &CellReference, purpose: Purpose) -> [u8; 32] {
     let tag = match purpose {
         Purpose::Seal => 1,
@@ -58,6 +61,9 @@ pub fn digest(cell: &CellReference, purpose: Purpose) -> [u8; 32] {
 }
 
 /// The canonical 38-byte scriptPubKey for a commitment.
+///
+/// Before sending a Bitcoin seal or payment, the PoC clients wait for 24 CKB confirmations
+/// on the referenced cell. A CKB reorg can change its creation block hash after BTC is paid.
 pub fn output_script(digest: &[u8; 32]) -> [u8; 38] {
     let mut script = [0; 38];
     script[..MARKER.len()].copy_from_slice(MARKER);
