@@ -120,7 +120,7 @@ fn tx_with_outputs(scripts: &[&[u8]]) -> Vec<u8> {
 fn section_5_matching_and_counting_markers_are_independent() {
     let wanted = [0x19; 32];
     let a = output_script(&wanted);
-    assert_eq!(&a[..6], b"\x6a\x24CKBP");
+    assert_eq!(&a[..6], b"\x6a\x24BTCC");
     assert_eq!(&a[6..], &wanted);
     let b = output_script(&[0x20; 32]);
     let simple = &[0x51][..];
@@ -161,4 +161,102 @@ fn section_5_exact_script_match_and_marker_prefix_have_distinct_boundaries() {
         assert!(!has_matching_output(&tx, &expected));
         assert_eq!(has_exactly_one_marked_output(&tx), counted);
     }
+}
+
+#[derive(Deserialize)]
+struct ProtocolVectors {
+    ckb: ProtocolCell,
+    cases: [ProtocolCase; 3],
+    buyer_authorization: PaymentVector,
+    reorg_same_outpoint: ReorgVector,
+}
+
+#[derive(Deserialize)]
+struct ProtocolCell {
+    tx_hash_hex: String,
+    output_index: u32,
+    creation_block_hash_hex: String,
+    recipient_script_molecule_hex: String,
+    recipient_lock_hash_hex: String,
+}
+
+#[derive(Deserialize)]
+struct ProtocolCase {
+    purpose_hex: String,
+    commit_hex: String,
+    script_pubkey_hex: String,
+}
+
+#[derive(Deserialize)]
+struct ReorgVector {
+    new_creation_block_hash_hex: String,
+    cases: [ReorgCase; 3],
+}
+
+#[derive(Deserialize)]
+struct ReorgCase {
+    purpose_hex: String,
+    commit_after_hex: String,
+}
+
+#[derive(Deserialize)]
+struct PaymentVector {
+    pay_vout: u32,
+    stripped_tx_hex: String,
+}
+
+#[test]
+fn protocol_v0_matches_the_published_scripts_and_the_buyers_payment() {
+    let vectors: ProtocolVectors =
+        serde_json::from_str(include_str!("../../../vectors/cell-commitment-v0.json")).unwrap();
+    let cell = CellReference {
+        tx_hash: hash(&vectors.ckb.tx_hash_hex),
+        output_index: vectors.ckb.output_index,
+        creation_block_hash: hash(&vectors.ckb.creation_block_hash_hex),
+    };
+    let pay_vout = vectors.buyer_authorization.pay_vout;
+    let recipient_script = hex::decode(&vectors.ckb.recipient_script_molecule_hex).unwrap();
+    let recipient_lock_hash = ckb_hash::blake2b_256(&recipient_script);
+    assert_eq!(
+        recipient_lock_hash,
+        hash(&vectors.ckb.recipient_lock_hash_hex)
+    );
+    let payment_to = Purpose::PaymentTo {
+        pay_vout,
+        recipient_lock_hash,
+    };
+    let purposes = [
+        ("01", Purpose::Seal),
+        ("02", Purpose::Payment { pay_vout }),
+        ("03", payment_to),
+    ];
+    let reorg = vectors.reorg_same_outpoint;
+    let re_included = CellReference {
+        creation_block_hash: hash(&reorg.new_creation_block_hash_hex),
+        ..cell
+    };
+    for (((tag, purpose), case), changed) in
+        purposes.into_iter().zip(vectors.cases).zip(reorg.cases)
+    {
+        assert_eq!(tag, case.purpose_hex);
+        let commitment = digest(&cell, purpose);
+        assert_eq!(commitment, hash(&case.commit_hex));
+        assert_eq!(tag, changed.purpose_hex);
+        let after = digest(&re_included, purpose);
+        assert_eq!(after, hash(&changed.commit_after_hex));
+        assert_ne!(commitment, after);
+        assert_eq!(
+            hex::encode(output_script(&commitment)),
+            case.script_pubkey_hex
+        );
+    }
+
+    let raw = hex::decode(&vectors.buyer_authorization.stripped_tx_hex).unwrap();
+    let tx = StrippedTransaction::parse(&raw).unwrap();
+    assert!(has_exactly_one_marked_output(&tx));
+    assert!(has_matching_output(&tx, &digest(&cell, payment_to)));
+    assert!(!has_matching_output(
+        &tx,
+        &digest(&cell, Purpose::Payment { pay_vout })
+    ));
 }
