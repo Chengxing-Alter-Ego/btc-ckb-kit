@@ -36,7 +36,7 @@
 | 里程碑 | 状态 |
 | --- | --- |
 | 解析 Bitcoin 交易，算 txid，认出输出类型 | 已完成输入 outpoint、输出金额与脚本读取，以及原生 P2WPKH、OP_RETURN 和 coinbase 识别 |
-| 承诺的生成与匹配 | 已完成三种格式、脚本生成、精确匹配和标记计数 |
+| 承诺的生成与匹配 | 三种 PoC 用途均使用固定 v0 域，支持精确匹配和标记计数 |
 | 在合约里验证 SPV 证明 | CKB-VM 测试合约已按固定实例核实真实区块的两笔交易、块内位置及最低深度 |
 | 在合约里核对承诺指向的 Cell | CKB-VM 已将已确认的承诺交易与所消费输入的 outpoint 和生成区块头连在一起核验 |
 | 输出核对的基础函数 | 已覆盖输入边界、lock 授权、定点付款、有界金额和时间戳型 since |
@@ -58,7 +58,9 @@ RUSTUP_TOOLCHAIN=stable make check
 
 用 `input_outpoints()` 和 `outputs()` 按交易内的顺序读取。每个输出提供聪数 `value_sats` 和原始 `script_pubkey`。`p2wpkh_key_hash()` 提取原生 v0 的 20 字节公钥哈希，`is_op_return()` 核对首个操作码，`is_coinbase()` 核对交易是否恰有一个输入且前序 outpoint 为空。原生 P2WPKH 样本取自区块 650000 中序号为 21 的交易，从 0 计数。[样本交易](https://blockstream.info/tx/55cb1060faf3ed84b597a603e12b6d1e1cd70abee533986a29a5066840c7eb8d)
 
-`btc-ckb-commit` 实现共用设计第 5 节的三种格式。把 CKB outpoint、生成区块哈希和用途交给 `digest`，再用 `output_script` 生成 38 字节的脚本。解析 Bitcoin 交易后，`has_matching_output` 查找与期望脚本完全相同的输出，`has_exactly_one_marked_output` 核对带标记的输出数量。接入方按协议分别调用。
+三种 PoC 用途统一使用 ASCII 域 `ckb-btc/commit/v0`。用 Cell 的 outpoint、生成区块哈希和用途调用 `digest(&cell, purpose)`，再用 `output_script` 生成 38 字节脚本。`has_matching_output` 匹配完整脚本。付款还须调用 `has_exactly_one_marked_output`，带有六字节前缀但长度错误的脚本也计入数量。[协议测试向量](vectors/cell-commitment-v0.json)
+
+发送 Bitcoin 封盘承诺或付款前，PoC 客户端等待封盘 Cell 或订单 Cell 达到 24 个 CKB 确认。若 CKB 重组改变生成区块哈希，承诺会失配，卖家已收到的 BTC 仍归卖家。
 
 [承诺测试向量](vectors/cell-commitments.json) 使用 CKB 创世 cellbase 的第 1 号输出、生成区块和该输出的 lock hash。三组期望摘要用 Python 的个性化 BLAKE2b 独立算出。[CKB 来源交易](https://explorer.nervos.org/transaction/0xe2fb199810d49a4d8beec56718ba2593b665db9d52299a0f9e6e75416d73ff5c)
 
@@ -68,7 +70,7 @@ RUSTUP_TOOLCHAIN=stable make check
 
 启用 `btc-ckb-commit` 的 `ckb-vm` 特性即可调用 `CellReference::from_input(index)`。它按交易中的输入序号读取 outpoint，复算该输入生成区块的完整区块头哈希，包含 nonce。交易的 `header_deps` 须列入该生成区块。
 
-承诺集成测试在 ckb-testtool 中消费测试 Cell。Bitcoin Core 29.0 在隔离的 regtest 链上挖出交易 `fa372dd06449205589e49d2f42919b96507dfb01487a88d839dd3dc652f2a365`，它花费已成熟的 coinbase，承诺测试创建交易的第 1 号输出，所在区块上方还有一个区块。同一次 CKB-VM 执行同时核验 SPV 证明和承诺脚本。前述主网区块样例单独覆盖公开链的交易收录证明。[regtest 区块样本](vectors/spv-regtest/2017.block.hex)
+承诺集成测试在 ckb-testtool 中消费测试 Cell。Bitcoin Core 29.0 在隔离的 regtest 链上挖出交易 `68b1896610093fde7ec9bcc3b22fbde04598163945c6b6624cc30c052be979cf`，它花费已成熟的 coinbase，按 v0 域承诺测试创建交易的第 1 号输出，所在区块上方还有一个区块。同一次 CKB-VM 执行同时核验 SPV 证明和承诺脚本。前述主网区块样例单独覆盖公开链的交易收录证明。[regtest 区块样本](vectors/spv-regtest/2017.block.hex)
 
 `btc-ckb-cell-rules` 核对带 type 的输入归属于应用、交易中存在授权用的输入 lock，并检查指定序号的付款输出。普通付款要求没有 type 且 data 为空；保留资产的付款要求同序号输入输出的 type 相同、data 逐字节相同。两者都核对收款 lock 和最低容量。金额函数提供检查溢出的求和、按两种上限中较小者扣费，以及用 128 位中间值计算向下取整的份额。时间函数核对绝对或相对时间戳型 since。
 
