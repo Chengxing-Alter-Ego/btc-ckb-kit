@@ -40,7 +40,8 @@
 | 在合约里验证 SPV 证明 | CKB-VM 测试合约已按固定实例核实真实区块的两笔交易、块内位置及最低深度 |
 | 在合约里核对承诺指向的 Cell | CKB-VM 已将已确认的承诺交易与所消费输入的 outpoint 和生成区块头连在一起核验 |
 | 输出核对的基础函数 | 已覆盖输入边界、lock 授权、定点付款、有界金额和时间戳型 since |
-| 链下：取证明，构造带承诺的 Bitcoin 交易 | 未开始 |
+| 链下取 Bitcoin 证明 | 已支持按登记实例取得并验证共用同一枚 Client 的证明。 |
+| 构造和查找 Bitcoin 承诺交易 | 未开始 |
 
 ## 运行检查
 
@@ -73,6 +74,12 @@ RUSTUP_TOOLCHAIN=stable make check
 承诺集成测试在 ckb-testtool 中消费测试 Cell。Bitcoin Core 29.0 在隔离的 regtest 链上挖出交易 `68b1896610093fde7ec9bcc3b22fbde04598163945c6b6624cc30c052be979cf`，它花费已成熟的 coinbase，按 v0 域承诺测试创建交易的第 1 号输出，所在区块上方还有一个区块。同一次 CKB-VM 执行同时核验 SPV 证明和承诺脚本。前述主网区块样例单独覆盖公开链的交易收录证明。[regtest 区块样本](vectors/spv-regtest/2017.block.hex)
 
 `btc-ckb-cell-rules` 核对带 type 的输入归属于应用、交易中存在授权用的输入 lock，并检查指定序号的付款输出。普通付款要求没有 type 且 data 为空；保留资产的付款要求同序号输入输出的 type 相同、data 逐字节相同。两者都核对收款 lock 和最低容量。金额函数提供检查溢出的求和、按两种上限中较小者扣费，以及用 128 位中间值计算向下取整的份额。时间函数核对绝对或相对时间戳型 since。
+
+### 链下取证
+
+原生 crate `btc-ckb-offchain` 通过 `HttpRpc` 连接可信的 CKB 节点和 SPV 服务。用登记的 type script 和应用固定的 type hash 创建 `spv::ProofClient`。每份 `ProofRequest` 传入去 witness 的交易、区块高度、块内序号和最低深度。`fetch` 将请求对齐到同一目标高度，遇到 Client 轮换时重新取证，按请求顺序返回已验证的证明以及应放入 cell dep 的存活 outpoint。
+
+交易体积接近上限时，`alternatives` 通过 CKB 索引器枚举符合高度条件的 Client。调用者提供能为指定 outpoint 取证或生成证明的回调。返回值将验证通过的组按证明总字节数排序，并单独列出未取得证明的候选。公开服务按最低深度选择 Client。[SPV 取证接口](https://github.com/RGBPlusPlus/ckb-bitcoin-spv-service/blob/4ef4e5ce8a35cbae406e824727d2a23c15a08db2/README.md#L63-L94)
 
 ## 计划中的目录
 

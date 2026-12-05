@@ -40,7 +40,8 @@ The shared design is in [docs/design.zh-CN.md](docs/design.zh-CN.md): networks a
 | Verify an SPV proof inside a contract | The CKB-VM test contract verifies both mined transactions, their positions and minimum depth against a pinned client. |
 | Check inside a contract which cell a commitment points to | CKB-VM verifies the mined commitment against the consumed input and its creation header. |
 | Basic functions for checking outputs | Input ownership, lock authorization, positional payouts, bounded amounts and timestamp since are checked. |
-| Off-chain: fetch proofs, build Bitcoin transactions that carry a commitment | Not started |
+| Fetch Bitcoin proofs off-chain | Fetch and verify proof groups against the registered instance. |
+| Build and locate Bitcoin commitment transactions | Not started |
 
 ## Run the checks
 
@@ -73,6 +74,12 @@ Enable the `ckb-vm` feature of `btc-ckb-commit` to call `CellReference::from_inp
 The commitment integration test consumes a ckb-testtool cell and verifies a Bitcoin transaction mined by Bitcoin Core 29.0 on an isolated regtest chain. Transaction `68b1896610093fde7ec9bcc3b22fbde04598163945c6b6624cc30c052be979cf` spends a mature coinbase, uses the v0 domain to commit to output 1 of the test cell-creation transaction and has one block above it. The test executes the SPV proof and the exact commitment check together in CKB-VM. The independent mainnet fixture above covers public-chain inclusion. [Archived regtest block](vectors/spv-regtest/2017.block.hex)
 
 `btc-ckb-cell-rules` checks that typed inputs belong to the application, finds an authorizing input lock, and verifies a payout at the designated output index. A plain payout has no type and empty data. A preserved payout compares the input and output at the same index, including their type and every data byte. Both enforce the requested recipient and minimum capacity. The crate also provides checked sums, fee deduction, proportional shares with a 128-bit intermediate, and strict absolute or relative timestamp-since decoding.
+
+### Fetching proofs off-chain
+
+The native `btc-ckb-offchain` crate accepts a trusted CKB node and an SPV service through `HttpRpc`. Create a `spv::ProofClient` with the registered type script and the type hash pinned by the application. Construct each `ProofRequest` from stripped transaction bytes, block height, block index and minimum depth. `fetch` aligns the requested depths, retries a rotated Client, and returns proofs in request order plus the exact live outpoint for the CKB cell dep.
+
+Near a transaction size limit, `alternatives` enumerates eligible clients using the CKB indexer. Supply a callback that can fetch or generate proofs for a specific outpoint. The verified groups are sorted by total proof bytes; candidates without available proofs are returned separately. The public service accepts a minimum depth and selects the client itself. [SPV service RPC](https://github.com/RGBPlusPlus/ckb-bitcoin-spv-service/blob/4ef4e5ce8a35cbae406e824727d2a23c15a08db2/README.md#L63-L94)
 
 ## Planned layout
 
