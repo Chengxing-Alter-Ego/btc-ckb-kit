@@ -7,6 +7,8 @@ publish = false
 
 [dependencies]
 bitcoin = "0.31"
+btc-ckb-commit = { path = "../commit" }
+hex = "0.4"
 btc-tx = { path = "../btc-tx" }
 ckb-bitcoin-spv-verifier = { git = "https://github.com/RGBPlusPlus/ckb-bitcoin-spv.git", rev = "3f7a0ddf947b35c60ce6c63b7fef2005cb12d0af" }
 ckb-jsonrpc-types = "1"
@@ -19,4 +21,3 @@ thiserror = "2"
 [dev-dependencies]
 ckb-bitcoin-spv-prover = { git = "https://github.com/RGBPlusPlus/ckb-bitcoin-spv.git", rev = "3f7a0ddf947b35c60ce6c63b7fef2005cb12d0af" }
 btc-ckb-testkit = { path = "../testkit" }
-hex = "0.4"

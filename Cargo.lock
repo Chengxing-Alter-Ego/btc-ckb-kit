@@ -212,6 +212,7 @@ name = "btc-ckb-offchain"
 version = "0.1.0"
 dependencies = [
  "bitcoin",
+ "btc-ckb-commit",
  "btc-ckb-testkit",
  "btc-tx",
  "ckb-bitcoin-spv-prover",

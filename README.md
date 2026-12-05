@@ -41,7 +41,7 @@ The shared design is in [docs/design.zh-CN.md](docs/design.zh-CN.md): networks a
 | Check inside a contract which cell a commitment points to | CKB-VM verifies the mined commitment against the consumed input and its creation header. |
 | Basic functions for checking outputs | Input ownership, lock authorization, positional payouts, bounded amounts and timestamp since are checked. |
 | Fetch Bitcoin proofs off-chain | Fetch and verify proof groups against the registered instance. |
-| Build and locate Bitcoin commitment transactions | Not started |
+| Build and locate Bitcoin commitment transactions | Build wallet PSBTs and find all matching transactions in a Bitcoin Core block range. |
 
 ## Run the checks
 
@@ -80,6 +80,12 @@ The commitment integration test consumes a ckb-testtool cell and verifies a Bitc
 The native `btc-ckb-offchain` crate accepts a trusted CKB node and an SPV service through `HttpRpc`. Create a `spv::ProofClient` with the registered type script and the type hash pinned by the application. Construct each `ProofRequest` from stripped transaction bytes, block height, block index and minimum depth. `fetch` aligns the requested depths, retries a rotated Client, and returns proofs in request order plus the exact live outpoint for the CKB cell dep.
 
 Near a transaction size limit, `alternatives` enumerates eligible clients using the CKB indexer. Supply a callback that can fetch or generate proofs for a specific outpoint. The verified groups are sorted by total proof bytes; candidates without available proofs are returned separately. The public service accepts a minimum depth and selects the client itself. [SPV service RPC](https://github.com/RGBPlusPlus/ckb-bitcoin-spv-service/blob/4ef4e5ce8a35cbae406e824727d2a23c15a08db2/README.md#L63-L94)
+
+### Building and finding a commitment transaction
+
+Pass the selected previous transactions, output indices, payment/change outputs and exact fee to `commitment::build_psbt`. It appends the zero-value commitment after the supplied outputs and preserves their indices. The PSBT includes the previous transactions for the wallet to inspect and sign. Before broadcasting, the application waits for the required CKB confirmations and rechecks the creation block.
+
+Use `commitment::find_commitments` with a Bitcoin Core RPC endpoint and an inclusive height range. Each result contains the block hash, height, transaction index, txid, matching output indices and witness-stripped bytes for a proof request. Payments require a single marked output. The application checks the seller script and amount. Retry the range if the chain changes during the scan.
 
 ## Planned layout
 

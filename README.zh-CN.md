@@ -41,7 +41,7 @@
 | 在合约里核对承诺指向的 Cell | CKB-VM 已将已确认的承诺交易与所消费输入的 outpoint 和生成区块头连在一起核验 |
 | 输出核对的基础函数 | 已覆盖输入边界、lock 授权、定点付款、有界金额和时间戳型 since |
 | 链下取 Bitcoin 证明 | 已支持按登记实例取得并验证共用同一枚 Client 的证明。 |
-| 构造和查找 Bitcoin 承诺交易 | 未开始 |
+| 构造和查找 Bitcoin 承诺交易 | 已支持为钱包构造 PSBT，并在 Bitcoin Core 的区块范围内找出全部匹配交易。 |
 
 ## 运行检查
 
@@ -80,6 +80,12 @@ RUSTUP_TOOLCHAIN=stable make check
 原生 crate `btc-ckb-offchain` 通过 `HttpRpc` 连接可信的 CKB 节点和 SPV 服务。用登记的 type script 和应用固定的 type hash 创建 `spv::ProofClient`。每份 `ProofRequest` 传入去 witness 的交易、区块高度、块内序号和最低深度。`fetch` 将请求对齐到同一目标高度，遇到 Client 轮换时重新取证，按请求顺序返回已验证的证明以及应放入 cell dep 的存活 outpoint。
 
 交易体积接近上限时，`alternatives` 通过 CKB 索引器枚举符合高度条件的 Client。调用者提供能为指定 outpoint 取证或生成证明的回调。返回值将验证通过的组按证明总字节数排序，并单独列出未取得证明的候选。公开服务按最低深度选择 Client。[SPV 取证接口](https://github.com/RGBPlusPlus/ckb-bitcoin-spv-service/blob/4ef4e5ce8a35cbae406e824727d2a23c15a08db2/README.md#L63-L94)
+
+### 构造和查找承诺交易
+
+向 `commitment::build_psbt` 传入选好的前序交易、要花费的输出序号、收款与找零输出及确切手续费。函数在末尾追加零金额的承诺输出，保留原有输出的序号。PSBT 带有前序交易，可交给钱包核对和签名。广播前，应用等到约定的 CKB 确认数，再核对 Cell 的生成区块。
+
+向 `commitment::find_commitments` 传入 Bitcoin Core RPC 和含首尾的高度范围。每个结果包含区块哈希、高度、交易在块中的序号、txid、匹配的输出序号和可用来取证的去 witness 交易字节。付款须只有一个带标记的输出，卖家收款脚本和金额由应用核对。扫描时遇到链重组，可重试整段区块。
 
 ## 计划中的目录
 
