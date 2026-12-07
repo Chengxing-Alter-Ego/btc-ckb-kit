@@ -150,3 +150,65 @@ fn section_4_2_vm_verifies_the_submitted_bytes_and_minimum_depth() {
     *case.proof.last_mut().unwrap() ^= 1;
     assert_eq!(case.run(), Err(15));
 }
+
+#[test]
+fn section_4_2_vm_checks_adjacent_coinbases_in_one_transaction_with_one_client_dep() {
+    let first = mainnet_100801(0);
+    let second = btc_ckb_testkit::mainnet_100802_coinbase();
+    assert_eq!(first.client.as_slice(), second.client.as_slice());
+    for replay in [false, true] {
+        let mut ctx = Context::default();
+        let code = ctx.deploy_cell(support::contract("BTC_CKB_SPV_TEST_ELF"));
+        let instance = Script::new_builder()
+            .args(Bytes::from_static(b"instance").pack())
+            .build();
+        let hash = instance.calc_script_hash();
+        let dep = ctx.create_cell(
+            CellOutput::new_builder()
+                .type_(Some(instance).pack())
+                .build(),
+            Bytes::copy_from_slice(first.client.as_slice()),
+        );
+        let mut tx =
+            TransactionBuilder::default().cell_dep(CellDep::new_builder().out_point(dep).build());
+        for (height, depth, fixture) in [
+            (100_801_u32, 2_u32, &first),
+            (100_802, 1, if replay { &first } else { &second }),
+        ] {
+            let mut args = hash.as_slice().to_vec();
+            for field in [depth, height, 0, depth] {
+                args.extend(field.to_le_bytes());
+            }
+            let lock = ctx
+                .build_script_with_hash_type(&code, ScriptHashType::Data2, args.into())
+                .unwrap();
+            let cell = CellOutput::new_builder()
+                .capacity(100_000_000_000u64.pack())
+                .lock(lock)
+                .build();
+            let input = ctx.create_cell(cell.clone(), Bytes::new());
+            let witness = WitnessArgs::new_builder()
+                .lock(Some(Bytes::copy_from_slice(&0u32.to_le_bytes())).pack())
+                .input_type(Some(Bytes::copy_from_slice(&fixture.transaction)).pack())
+                .output_type(Some(Bytes::copy_from_slice(fixture.proof.as_slice())).pack())
+                .build();
+            tx = tx
+                .input(CellInput::new_builder().previous_output(input).build())
+                .witness(witness.as_bytes().pack())
+                .output(cell)
+                .output_data(Bytes::new().pack());
+        }
+        let tx = ctx.complete_tx(tx.build());
+        let result = support::verify(&ctx, &tx);
+        if replay {
+            assert_eq!(result, Err(20));
+        } else {
+            let cycles = result.unwrap();
+            eprintln!(
+                "adjacent coinbases: {} bytes, {cycles} cycles",
+                tx.data().as_slice().len() + 4
+            );
+            assert!(cycles > 0);
+        }
+    }
+}

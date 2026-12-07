@@ -22,7 +22,7 @@ This rests on two things an integrator should know. The contract accepts proofs 
 
 Any application where a CKB contract acts on something that happened on Bitcoin. Two for now:
 
-- [`btc-mining-pool-race`](https://github.com/EthanYuan/btc-mining-pool-race): bet on which mining pool mines a given Bitcoin block. The contract settles from the coinbase transaction.
+- [`btc-mining-pool-race`](https://github.com/EthanYuan/btc-mining-pool-race): predict which registered payout group first receives at least 90% of positive coinbase output value in a six-block window. The application checks a contiguous prefix and stops at the first match.
 - [`btc-ckb-pay`](https://github.com/EthanYuan/btc-ckb-pay) (not started): the buyer pays native BTC on Bitcoin, and the contract hands over an asset on CKB against the payment proof.
 
 The kit carries no business logic. It does not know what a round or an order is.
@@ -37,10 +37,10 @@ The shared design is in [docs/design.zh-CN.md](docs/design.zh-CN.md): networks a
 | --- | --- |
 | Parse a Bitcoin transaction, compute the txid, recognise output types | Complete for input outpoints, output amounts and scripts, native P2WPKH, OP_RETURN and coinbase. |
 | Build and match commitments | All three PoC purposes use the fixed v0 domain, with exact matching and marker counting. |
-| Verify an SPV proof inside a contract | The CKB-VM test contract verifies both mined transactions, their positions and minimum depth against a pinned client. |
+| Verify an SPV proof inside a contract | CKB-VM verifies transaction positions and depth, including adjacent coinbases against one client dependency in one transaction. |
 | Check inside a contract which cell a commitment points to | CKB-VM verifies the mined commitment against the consumed input and its creation header. |
 | Basic functions for checking outputs | Input ownership, lock authorization, positional payouts, bounded amounts and timestamp since are checked. |
-| Fetch Bitcoin proofs off-chain | Fetch and verify proof groups against the registered instance. |
+| Fetch Bitcoin proofs off-chain | Verify proof groups against one live client, including coinbases at adjacent heights 100801 and 100802. |
 | Build and locate Bitcoin commitment transactions | Build wallet PSBTs and find all matching transactions in a Bitcoin Core block range. |
 
 ## Run the checks
@@ -76,6 +76,8 @@ The commitment integration test consumes a ckb-testtool cell and verifies a Bitc
 `btc-ckb-cell-rules` checks that typed inputs belong to the application, finds an authorizing input lock, and verifies a payout at the designated output index. A plain payout has no type and empty data. A preserved payout compares the input and output at the same index, including their type and every data byte. Both enforce the requested recipient and minimum capacity. The crate also provides checked sums, fee deduction, proportional shares with a 128-bit intermediate, and strict absolute or relative timestamp-since decoding.
 
 ### Fetching proofs off-chain
+
+For a contiguous range, supply a request for each transaction in height order. With a minimum tip of 100803, mainnet blocks 100801 and [100802](https://blockstream.info/block/000000000003ff518993640dc7e60e54201007ba520688497507e686bb0390a5) request depths 2 and 1. The caller defines the required range and stopping condition. The kit checks each requested position against one live client. If the client rotates, retry the entire group.
 
 The native `btc-ckb-offchain` crate accepts a trusted CKB node and an SPV service through `HttpRpc`. Create a `spv::ProofClient` with the registered type script and the type hash pinned by the application. Construct each `ProofRequest` from stripped transaction bytes, block height, block index and minimum depth. `fetch` aligns the requested depths, retries a rotated Client, and returns proofs in request order plus the exact live outpoint for the CKB cell dep.
 

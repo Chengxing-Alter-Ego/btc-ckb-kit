@@ -22,6 +22,17 @@ pub fn mainnet_100801(tx_index: u32) -> SpvFixture {
     archived_block(100_800, 100_801, HEADERS, BLOCK, tx_index)
 }
 
+/// Build the mainnet coinbase immediately following the 100801 fixtures.
+/// The archived block shares their four-header client and has depth one.
+///
+/// # Panics
+/// Panics if the block, Merkle root or archived header chain fails validation.
+pub fn mainnet_100802_coinbase() -> SpvFixture {
+    const HEADERS: &str = include_str!("../../../vectors/spv-mainnet/100800-100803.headers.hex");
+    const BLOCK: &str = include_str!("../../../vectors/spv-mainnet/100802.block.hex");
+    archived_block(100_800, 100_802, HEADERS, BLOCK, 0)
+}
+
 /// The ordinary spend mined by Bitcoin Core regtest at height 2017. It commits to
 /// output 1 of the CKB cell-creation fixture using the fixed v0 commitment domain.
 pub fn regtest_commitment() -> SpvFixture {
