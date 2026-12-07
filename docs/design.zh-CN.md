@@ -63,7 +63,7 @@ tx_proof = { tx_index, height, transaction_proof（Merkle block）, header_proof
 2. **提交原始交易，合约自己算 txid。** 提交者给出去掉 witness 的交易字节，合约做两次 SHA256 得到 txid，再从同一份字节解析输入和输出。txid 不承诺 witness，凡是需要「持有人签了什么」的判断，都不能读提交者附带的 witness 字段，B3 的验签规则单独处理这一点。
 3. **拒绝恰为 64 字节的交易。** Merkle 树的内部节点正好是 64 字节，这条规则避免把内部节点当成交易。
 4. **深度的口径。** 验证库的 `confirmations` 指目标区块之上还有多少个区块。本组设计统一称为深度 c，通常说的「k 个确认」对应 c = k − 1。
-5. **一组交易使用同一枚 Client。** 令 T 为各笔 `height + minimum_depth` 的最大值，逐笔用 `T − height` 请求证明，检查算术溢出、整组 outpoint 一致、实例和存活状态，按请求核对 txid、位置及深度。Client 轮换时整组重取。`confirmations` 表示最低深度，不能指定 outpoint。赛马带一份封盘证明和从 H 起的 k 份连续 coinbase 证明，k 为 1 至 6。只读方案省去封盘证明。Kit 负责核验 Bitcoin 事实，赛马合约负责检查连续性、不得越过首次命中、窗口与期限。
+5. **一组交易使用同一枚 Client。** 令 T 为各笔 `height + minimum_depth` 的最大值，逐笔用 `T − height` 请求证明，检查算术溢出、整组 outpoint 一致、实例和存活状态，按请求核对 txid、位置及深度。Client 轮换时整组重取。`confirmations` 表示最低深度，不能指定 outpoint。赛马主路径核验封盘承诺和固定高度 H 的 coinbase，共两份证明。只读方案只核验 H 的 coinbase。Kit 验证请求的事实，赛马合约另查是否恰为 H、序号是否为 0、提前量及确认深度是否满足。不能用别的区块替代 H。
 6. **接受实例内任一存活的 Client。** SPV 合约处理重组时，会把共同祖先之后的 Client 一并改写，所以停在旧分叉上的 Client 只存在于 Bitcoin 已经重组、CKB 上的 SPV 还没有处理的那段时间。一枚 Client 若停在已被淘汰的分叉上，它要通过验证，仍需要该分叉在目标区块之上有 c 个区块，这与应用选定深度 c 时已经接受的重组风险相同。只引用 Client、不引用 Info，可以少一个每次更新都会被消费的依赖。直付订单在 SPV 停更时的取回是例外：它特意引用 Info，SPV 一更新这笔取回就失效。同一笔交易换一枚 Client，区块头 MMR 证明的长度会不同，体积临界的业务交易可以换一枚证明更短的 Client。
 7. **Client 被轮换后重建交易。** Client Cell 被更新消费后，尚未确认的业务交易会失效。此时换一枚存活的 Client，重新取证明并重建交易。两条线里凭证明执行的分支都不需要业务方签名，重建不用找任何人重签。
 

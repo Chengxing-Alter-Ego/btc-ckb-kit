@@ -22,7 +22,7 @@ This rests on two things an integrator should know. The contract accepts proofs 
 
 Any application where a CKB contract acts on something that happened on Bitcoin. Two for now:
 
-- [`btc-mining-pool-race`](https://github.com/EthanYuan/btc-mining-pool-race): predict which registered payout group first receives at least 90% of positive coinbase output value in a six-block window. The application checks a contiguous prefix and stops at the first match.
+- [`btc-mining-pool-race`](https://github.com/EthanYuan/btc-mining-pool-race) checks the registered payout group receiving at least 90% of positive coinbase output value at the specified Bitcoin height. The application verifies that exact height, transaction index zero and confirmation depth.
 - [`btc-ckb-pay`](https://github.com/EthanYuan/btc-ckb-pay) (not started): the buyer pays native BTC on Bitcoin, and the contract hands over an asset on CKB against the payment proof.
 
 The kit carries no business logic. It does not know what a round or an order is.
