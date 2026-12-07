@@ -22,7 +22,7 @@
 
 凡是「CKB 合约要根据 Bitcoin 上发生的事来动作」的应用。眼下有两个：
 
-- [`btc-mining-pool-race`](https://github.com/EthanYuan/btc-mining-pool-race)：猜某个 Bitcoin 区块由哪个矿池挖出，合约凭 coinbase 交易判定结果。
+- [`btc-mining-pool-race`](https://github.com/EthanYuan/btc-mining-pool-race)：从指定高度起观察六块，猜哪个登记地址组最先收到正数 coinbase 输出总额的至少九成。应用负责核对连续前缀和首个命中。
 - [`btc-ckb-pay`](https://github.com/EthanYuan/btc-ckb-pay)（还没开工）：买家在 Bitcoin 上付原生 BTC，合约凭付款证明把 CKB 上的资产交给买家。
 
 工具箱不带业务。它不知道什么是一局比赛，什么是一张订单。
@@ -37,10 +37,10 @@
 | --- | --- |
 | 解析 Bitcoin 交易，算 txid，认出输出类型 | 已完成输入 outpoint、输出金额与脚本读取，以及原生 P2WPKH、OP_RETURN 和 coinbase 识别 |
 | 承诺的生成与匹配 | 三种 PoC 用途均使用固定 v0 域，支持精确匹配和标记计数 |
-| 在合约里验证 SPV 证明 | CKB-VM 测试合约已按固定实例核实真实区块的两笔交易、块内位置及最低深度 |
+| 在合约里验证 SPV 证明 | 已核实位置和深度，包括在同一笔 CKB-VM 交易中用一枚 Client 依赖验证相邻两块的 coinbase |
 | 在合约里核对承诺指向的 Cell | CKB-VM 已将已确认的承诺交易与所消费输入的 outpoint 和生成区块头连在一起核验 |
 | 输出核对的基础函数 | 已覆盖输入边界、lock 授权、定点付款、有界金额和时间戳型 since |
-| 链下取 Bitcoin 证明 | 已支持按登记实例取得并验证共用同一枚 Client 的证明。 |
+| 链下取 Bitcoin 证明 | 已用同一枚存活 Client 成组验证相邻高度 100801 和 100802 的 coinbase 证明。 |
 | 构造和查找 Bitcoin 承诺交易 | 未开始 |
 
 ## 运行检查
@@ -76,6 +76,8 @@ RUSTUP_TOOLCHAIN=stable make check
 `btc-ckb-cell-rules` 核对带 type 的输入归属于应用、交易中存在授权用的输入 lock，并检查指定序号的付款输出。普通付款要求没有 type 且 data 为空；保留资产的付款要求同序号输入输出的 type 相同、data 逐字节相同。两者都核对收款 lock 和最低容量。金额函数提供检查溢出的求和、按两种上限中较小者扣费，以及用 128 位中间值计算向下取整的份额。时间函数核对绝对或相对时间戳型 since。
 
 ### 链下取证
+
+连续取证时按高度顺序为每笔交易提供一个请求。最低链尖为 100803 时，主网 100801 和 [100802](https://blockstream.info/block/000000000003ff518993640dc7e60e54201007ba520688497507e686bb0390a5) 区块的请求深度分别为 2 和 1。调用方确定所需范围和停止条件，Kit 在同一枚存活 Client 上验证每个请求的位置。Client 轮换时整组重取。
 
 原生 crate `btc-ckb-offchain` 通过 `HttpRpc` 连接可信的 CKB 节点和 SPV 服务。用登记的 type script 和应用固定的 type hash 创建 `spv::ProofClient`。每份 `ProofRequest` 传入去 witness 的交易、区块高度、块内序号和最低深度。`fetch` 将请求对齐到同一目标高度，遇到 Client 轮换时重新取证，按请求顺序返回已验证的证明以及应放入 cell dep 的存活 outpoint。
 

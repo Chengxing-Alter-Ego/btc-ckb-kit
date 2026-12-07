@@ -489,3 +489,42 @@ fn section_4_2_reports_exhausted_attempts_and_stalled_indexer_pagination() {
     service.done();
     chain.done();
 }
+
+#[test]
+fn section_4_2_consecutive_coinbases_use_the_tail_depth_and_reject_a_repeated_height() {
+    let first = mainnet_100801(0);
+    let second = btc_ckb_testkit::mainnet_100802_coinbase();
+    assert_eq!(first.client.as_slice(), second.client.as_slice());
+    let reqs = [
+        ProofRequest::new(&first.transaction, 100_801, 0, 0).unwrap(),
+        ProofRequest::new(&second.transaction, 100_802, 0, 1).unwrap(),
+    ];
+    let tip = point(8);
+    let registered = script(1);
+    for repeat in [false, true] {
+        let mut tail = call_for(&reqs[1], 1, &tip);
+        let expected = JsonBytes::from_vec(second.proof.as_slice().to_vec());
+        if !repeat {
+            tail.2 = serde_json::to_value(ServiceProof {
+                spv_client: tip.clone(),
+                proof: expected.clone(),
+            })
+            .unwrap();
+        }
+        let service = Replay::new(vec![call_for(&reqs[0], 2, &tip), tail]);
+        let chain = Replay::new(vec![live(&tip, cell(&registered, first.client.as_slice()))]);
+        let client =
+            ProofClient::new(&chain, registered.clone(), instance_hash(&registered)).unwrap();
+        let result = client.fetch(&service, &reqs, NonZeroUsize::new(1).unwrap());
+        if repeat {
+            assert!(matches!(result, Err(Error::WrongPosition)));
+        } else {
+            let result = result.unwrap();
+            assert_eq!(result.tip_height, 100_803);
+            assert_eq!(result.client, tip);
+            assert_eq!(result.proofs, vec![proof(&tip, 0).proof, expected]);
+        }
+        service.done();
+        chain.done();
+    }
+}
