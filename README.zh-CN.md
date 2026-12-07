@@ -22,7 +22,7 @@
 
 凡是「CKB 合约要根据 Bitcoin 上发生的事来动作」的应用。眼下有两个：
 
-- [`btc-mining-pool-race`](https://github.com/EthanYuan/btc-mining-pool-race)：从指定高度起观察六块，猜哪个登记地址组最先收到正数 coinbase 输出总额的至少九成。应用负责核对连续前缀和首个命中。
+- [`btc-mining-pool-race`](https://github.com/EthanYuan/btc-mining-pool-race) 只看指定高度的 coinbase，按登记收款脚本是否收到正数输出总额的至少九成判定。应用核对目标高度、交易序号零和确认深度。
 - [`btc-ckb-pay`](https://github.com/EthanYuan/btc-ckb-pay)（还没开工）：买家在 Bitcoin 上付原生 BTC，合约凭付款证明把 CKB 上的资产交给买家。
 
 工具箱不带业务。它不知道什么是一局比赛，什么是一张订单。
