@@ -36,7 +36,7 @@ scriptPubKey = 6a 24 42 54 43 43 ‖ commit[32]
 
 **两种检查要分开实现。** 匹配要比较全部 38 字节。付款还要遍历所有输出，数出以 `6a2442544343` 开头的脚本，包括有此前缀但长度错误的脚本。计数须为 1。这让一笔付款只能结一张订单。封盘允许多个匹配项，因为每局只需证明自己的封盘记录及时上了 Bitcoin。
 
-合约从正在消费的输入取得 outpoint，按输入读取生成区块头并复算哈希，该头须列入 `header_deps`。封盘后若 Round 已因赔付或申请退款而改写，则取首次改写时从原封盘 Cell 核验并写入、随后原样传递的 `seal_ref`。若同一 Cell 创建交易在 CKB 重组后进了另一个块，原承诺失配。客户端在发封盘承诺或付款前等 24 个 CKB 确认，并复查生成区块仍在主链上。封盘可按新区块重新承诺，须在 Bitcoin 高度 `H − lead_blocks` 或更早入块，错过则按退款规则处理。已确认的 Bitcoin 付款仍归卖家，旧承诺无法从重新上链的订单交货。Bitcoin 收录、高度和深度由绑定的 SPV 实例另验。[CKB Header Deps](https://github.com/nervosnetwork/rfcs/blob/master/rfcs/0022-transaction-structure/0022-transaction-structure.md#header-deps)
+合约从正在消费的输入取得 outpoint，按输入读取生成区块头并复算哈希，该头须列入 `header_deps`。封盘后申请整局退款时，合约从原封盘 Cell 核验并写入 `seal_ref`。等待期内结算仍使用这份引用。第三方漏单报告不消费或改写封盘 Cell。若同一 Cell 创建交易在 CKB 重组后进了另一个块，原承诺失配。客户端在发封盘承诺或付款前等 24 个 CKB 确认，并复查生成区块仍在主链上。封盘可按新区块重新承诺，须在 Bitcoin 高度 `H − lead_blocks` 或更早入块，错过则按退款规则处理。已确认的 Bitcoin 付款仍归卖家，旧承诺无法从重新上链的订单交货。Bitcoin 收录、高度和深度由绑定的 SPV 实例另验。[CKB Header Deps](https://github.com/nervosnetwork/rfcs/blob/master/rfcs/0022-transaction-structure/0022-transaction-structure.md#header-deps)
 
 ## 2. 甲怎样签准 17 号作品的收件人
 
